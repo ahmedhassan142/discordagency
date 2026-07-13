@@ -1,0 +1,43 @@
+# === Secrets — NEVER commit these ===
+.env
+*.env
+leads.json
+channel_ids.txt
+*.log
+bot-live.log
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+sdist/
+wheels/
+*.whl
+
+# === Virtual environments ===
+venv/
+env/
+.venv/
+.env/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === Logs ===
+*.log
+logs/
