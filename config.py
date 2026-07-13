@@ -64,6 +64,35 @@ class Config:
     # How often to post promotional content (in hours)
     AUTOPOST_INTERVAL_HOURS: int = int(os.getenv("AUTOPOST_INTERVAL_HOURS", "6"))
 
+    # === Multi-Server Partner Mode ===
+    # Your MAIN server invite link (where leads should be sent)
+    # Get from: Server Settings -> Invites -> Create Invite (permanent)
+    MAIN_SERVER_INVITE: str = os.getenv("MAIN_SERVER_INVITE", "").strip()
+
+    # Comma-separated list of server IDs where bot should be in HELPFUL mode
+    # In these servers, bot answers AI/dev questions and softly invites to main server
+    # Leave empty to use helpful mode in ALL servers except main
+    PARTNER_SERVER_IDS: str = os.getenv("PARTNER_SERVER_IDS", "").strip()
+
+    @classmethod
+    def get_partner_server_ids(cls) -> list:
+        """Returns list of partner server IDs as integers."""
+        if not cls.PARTNER_SERVER_IDS:
+            return []
+        try:
+            return [int(x.strip()) for x in cls.PARTNER_SERVER_IDS.split(",") if x.strip()]
+        except ValueError:
+            return []
+
+    @classmethod
+    def is_partner_server(cls, guild_id: int) -> bool:
+        """Returns True if this server is a partner server (helpful mode)."""
+        partners = cls.get_partner_server_ids()
+        if not partners:
+            # If no partner IDs set, treat ALL non-home servers as partner servers
+            return True
+        return guild_id in partners
+
     @classmethod
     def has_ai_key(cls) -> bool:
         """Returns True if either OpenAI or Groq key is set."""

@@ -195,7 +195,7 @@ async def on_member_join(member):
 # ====================================================================
 @bot.event
 async def on_message(message):
-    """Handle incoming messages — both DMs and server messages that mention the bot."""
+    """Handle incoming messages — DMs, mentions, and helpful mode in partner servers."""
     # Ignore our own messages
     if message.author == bot.user:
         return
@@ -211,9 +211,26 @@ async def on_message(message):
         and message.channel.id == Config.LEAD_CHANNEL_ID
     )
 
-    # Only respond to: DMs, mentions, or messages in the lead channel
-    if not (is_dm or is_mention or in_lead_channel):
-        return
+    # === HELPFUL MODE in partner servers ===
+    # In partner servers, bot answers AI/dev questions and softly invites to main server
+    is_partner = False
+    if message.guild and not is_dm:
+        is_partner = Config.is_partner_server(message.guild.id)
+
+    # Check if message contains AI/dev keywords (for helpful mode)
+    helpful_keywords = ["ai", "machine learning", "ml", "llm", "gpt", "chatbot", "agent",
+                       "rag", "langchain", "next.js", "react", "python", "api", "automation",
+                       "openai", "claude", "embedding", "vector", "fine-tune", "fine tune"]
+    msg_lower = message.content.lower()
+    has_helpful_keyword = any(kw in msg_lower for kw in helpful_keywords)
+
+    # In partner servers: respond to mentions OR messages with AI/dev keywords
+    if is_partner and not is_mention and not in_lead_channel:
+        if not has_helpful_keyword:
+            return  # Don't respond to random chatter
+        # Bot will give helpful answer + soft invite
+    elif not (is_dm or is_mention or in_lead_channel):
+        return  # In main server, only respond to DMs, mentions, or lead channel
 
     user_message = message.content
     # Remove the bot mention from the message
@@ -224,7 +241,7 @@ async def on_message(message):
     if not user_message:
         return
 
-    log.info(f"Message from {message.author.name}: {user_message[:50]}...")
+    log.info(f"Message from {message.author.name} (server: {message.guild.name if message.guild else 'DM'}): {user_message[:50]}...")
 
     # Get or create the lead record
     lead = get_or_create_lead(message.author.id, message.author.name)
@@ -244,6 +261,12 @@ async def on_message(message):
                 user_message,
                 lead.get("conversation", []),
             )
+
+            # === Soft invite in partner servers ===
+            if is_partner and Config.MAIN_SERVER_INVITE and not is_dm:
+                # Add soft invite at the end (not spammy, just helpful)
+                response += f"\n\n💬 *Want more help? Join our dev community: {Config.MAIN_SERVER_INVITE}*"
+
         except Exception as e:
             log.error(f"Error getting AI response: {e}")
             response = "I'm having trouble right now. Please try again in a moment. 🤖"
